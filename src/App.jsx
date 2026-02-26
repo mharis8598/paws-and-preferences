@@ -1,5 +1,6 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { generateCats, TOTAL_CATS } from './utils/catGenerator';
+import { usePreloadImages } from './hooks/usePreloadImages';
 import IntroScreen from './components/IntroScreen';
 import SummaryScreen from './components/SummaryScreen';
 import SwipeCard from './components/SwipeCard';
@@ -21,7 +22,35 @@ export default function App() {
   const [liked, setLiked] = useState([]);
   const [disliked, setDisliked] = useState([]);
 
-  // ── Start / restart a session ──
+  // Preload upcoming cat images so they're ready when swiped to
+  usePreloadImages(cats, currentIndex, 3);
+
+  // Shared helper: trigger swipe on the top card via its DOM ref
+  const triggerCardSwipe = useCallback((direction) => {
+    const cards = document.querySelectorAll('.swipe-card');
+    for (const card of cards) {
+      if (card._triggerSwipe) {
+        card._triggerSwipe(direction);
+        return;
+      }
+    }
+  }, []);
+
+  // Keyboard support: arrow keys during swiping phase
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (phase !== 'swiping') return;
+      if (e.key === 'ArrowLeft') {
+        triggerCardSwipe('left');
+      } else if (e.key === 'ArrowRight') {
+        triggerCardSwipe('right');
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [phase, triggerCardSwipe]);
+
+  // Start / restart a session
   const startGame = useCallback(() => {
     setCats(generateCats(TOTAL_CATS));
     setCurrentIndex(0);
@@ -30,7 +59,7 @@ export default function App() {
     setPhase('swiping');
   }, []);
 
-  // ── Handle a completed swipe ──
+  // Handle a completed swipe
   const handleSwipe = useCallback(
     (action) => {
       const cat = cats[currentIndex];
@@ -50,7 +79,7 @@ export default function App() {
     [cats, currentIndex]
   );
 
-  // ── Phase: Intro ──
+  // Phase: Intro
   if (phase === 'intro') {
     return (
       <div className="app">
@@ -59,7 +88,7 @@ export default function App() {
     );
   }
 
-  // ── Phase: Summary ──
+  // Phase: Summary
   if (phase === 'summary') {
     return (
       <div className="app">
@@ -73,7 +102,7 @@ export default function App() {
     );
   }
 
-  // ── Phase: Swiping ──
+  // Phase: Swiping
   const visibleCards = cats.slice(currentIndex, currentIndex + 3);
 
   return (
@@ -89,7 +118,6 @@ export default function App() {
 
       <div className="card-area">
         <div className="card-stack">
-          {/* Render in reverse so the top card is last in DOM (on top) */}
           {visibleCards
             .map((cat, i) => (
               <SwipeCard
@@ -104,7 +132,7 @@ export default function App() {
         </div>
       </div>
 
-      <ActionButtons />
+      <ActionButtons onSwipe={triggerCardSwipe} />
     </div>
   );
 }

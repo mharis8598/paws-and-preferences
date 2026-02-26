@@ -1,25 +1,16 @@
 /**
  * Like / Nope action buttons displayed below the card stack.
+ * Includes touch feedback animation via CSS active states.
  *
- * These trigger a swipe programmatically by reaching into the top
- * card's exposed `_triggerSwipe` method on the DOM node.
+ * Props:
+ *  - onSwipe  {Function}  Called with 'left' or 'right'
  */
-export default function ActionButtons() {
-  const handleButtonSwipe = (direction) => {
-    const cards = document.querySelectorAll('.swipe-card');
-    for (const card of cards) {
-      if (card._triggerSwipe) {
-        card._triggerSwipe(direction);
-        return;
-      }
-    }
-  };
-
+export default function ActionButtons({ onSwipe }) {
   return (
     <div className="actions">
       <button
         className="action-btn nope-btn"
-        onClick={() => handleButtonSwipe('left')}
+        onClick={() => onSwipe('left')}
         aria-label="Dislike"
       >
         <svg width={28} height={28} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
@@ -30,7 +21,7 @@ export default function ActionButtons() {
 
       <button
         className="action-btn like-btn"
-        onClick={() => handleButtonSwipe('right')}
+        onClick={() => onSwipe('right')}
         aria-label="Like"
       >
         <svg width={28} height={28} viewBox="0 0 24 24" fill="currentColor" stroke="none">
